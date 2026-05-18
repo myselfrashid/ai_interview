@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import type { ConnectionState } from "../types/interview.types";
 
 export const LOADING_STEP_MESSAGES = [
   "Preparing your AI interview session.",
@@ -31,7 +30,7 @@ function buildInitialSteps(): LoadingStep[] {
 }
 
 export type UseInterviewLoadingStepsOptions = {
-  connectionState: ConnectionState;
+  /** True only while the loading step list is visible */
   started: boolean;
 };
 
@@ -41,7 +40,6 @@ export type UseInterviewLoadingStepsResult = {
 };
 
 export function useInterviewLoadingSteps({
-  connectionState,
   started,
 }: UseInterviewLoadingStepsOptions): UseInterviewLoadingStepsResult {
   const [steps, setSteps] = useState<LoadingStep[]>(buildInitialSteps);
@@ -90,24 +88,7 @@ export function useInterviewLoadingSteps({
     };
   }, [started]);
 
-  useEffect(() => {
-    if (connectionState !== "connected") {
-      return;
-    }
-    setSteps((prev) =>
-      prev.map((step, i) => {
-        if (i <= 2) {
-          return { ...step, status: "done" };
-        }
-        if (i === 3 && step.status === "pending") {
-          return { ...step, status: "active" };
-        }
-        return step;
-      }),
-    );
-  }, [connectionState]);
-
-  const allStepsDone = steps.every((s) => s.status === "done");
+  const allStepsDone = started && steps.every((s) => s.status === "done");
 
   return { steps, allStepsDone };
 }

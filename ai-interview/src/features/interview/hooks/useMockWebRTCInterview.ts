@@ -13,6 +13,7 @@ import {
   type InterviewState,
 } from "../types/interview.types";
 import { useAudioLevel } from "./useAudioLevel";
+import { useMicAudioLevel } from "./useMicAudioLevel";
 import { useSilenceDetection } from "./useSilenceDetection";
 
 const DEFAULT_HEARTBEAT_INTERVAL_MS = 15_000;
@@ -41,6 +42,7 @@ export type UseMockWebRTCInterviewResult = {
   micEnabled: boolean;
   transcript: TranscriptMessage[];
   audioLevel: number;
+  micAudioLevel: number;
   playbackAudio: HTMLAudioElement | null;
 
   preconnect: () => Promise<void>;
@@ -424,6 +426,14 @@ export function useMockWebRTCInterview({
     audioUnlocked,
     isPlaybackActive: isPlaying,
   });
+  const micAudioLevel = useMicAudioLevel({
+    mediaStream,
+    enabled:
+      audioUnlocked &&
+      interviewState !== "idle" &&
+      interviewState !== "completed",
+    audioUnlocked,
+  });
 
   const preconnect = useCallback(async () => {
     setError(null);
@@ -560,6 +570,7 @@ export function useMockWebRTCInterview({
     micEnabled,
     transcript,
     audioLevel,
+    micAudioLevel,
     playbackAudio: playbackAudioEl,
     preconnect,
     beginInterview,

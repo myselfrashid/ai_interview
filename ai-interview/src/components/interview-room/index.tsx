@@ -1,10 +1,10 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useInterviewLoadingSteps } from "@/features/interview/hooks/useInterviewLoadingSteps";
 import { useMediaPermissions } from "@/features/interview/hooks/useMediaPermissions";
-import { useMockWebRTCInterview } from "@/features/interview/hooks/useMockWebRTCInterview";
+import { useWebRTCInterview } from "@/features/interview/hooks/useWebRTCInterview";
 import { unlockInterviewAudio } from "@/lib/interview-audio-unlock";
 import InterviewLoadingScreen from "./InterviewLoadingScreen";
 import InterviewSessionView from "./InterviewSessionView";
@@ -18,8 +18,8 @@ type Phase = "gate" | "loading" | "session";
 const InterviewRoom = ({ sessionId }: InterviewRoomProps) => {
   const router = useRouter();
   const [phase, setPhase] = useState<Phase>("gate");
-  const [loadingStarted, setLoadingStarted] = useState(false);
   const [audioUnlocked, setAudioUnlocked] = useState(false);
+  const leaveHandledRef = useRef(false);
 
   const {
     combinedStream,
@@ -29,7 +29,7 @@ const InterviewRoom = ({ sessionId }: InterviewRoomProps) => {
     stopMedia,
   } = useMediaPermissions();
 
-  const interview = useMockWebRTCInterview({
+  const interview = useWebRTCInterview({
     sessionId,
     externalMediaStream: combinedStream,
     audioUnlocked,
@@ -45,8 +45,7 @@ const InterviewRoom = ({ sessionId }: InterviewRoomProps) => {
   } = interview;
 
   const { steps, allStepsDone } = useInterviewLoadingSteps({
-    connectionState,
-    started: loadingStarted,
+    started: phase === "loading",
   });
 
   const wireStreamToInterview = useCallback(
@@ -69,28 +68,17 @@ const InterviewRoom = ({ sessionId }: InterviewRoomProps) => {
     await unlockInterviewAudio();
     setAudioUnlocked(true);
     wireStreamToInterview(stream);
-    setLoadingStarted(true);
-    await preconnect();
+    await preconnect(stream);
     setPhase("loading");
   }, [preconnect, requestInterviewMedia, wireStreamToInterview]);
 
   const loadingError =
     phase === "loading" &&
-    (connectionState === "failed" ||
-      (allStepsDone && connectionState !== "connected"))
+      (connectionState === "failed" ||
+        (allStepsDone && connectionState !== "connected"))
       ? interviewError ??
-        "Unable to start video connection. Please refresh and try again."
+      "Unable to start video connection. Please refresh and try again."
       : null;
-
-  useEffect(() => {
-    if (phase !== "loading" || !allStepsDone) {
-      return;
-    }
-    if (connectionState === "connected") {
-      return;
-    }
-    void preconnect();
-  }, [allStepsDone, connectionState, phase, preconnect]);
 
   useEffect(() => {
     if (phase !== "loading") {
@@ -99,8 +87,11 @@ const InterviewRoom = ({ sessionId }: InterviewRoomProps) => {
     if (!allStepsDone || connectionState !== "connected" || !combinedStream) {
       return;
     }
-    beginInterview();
-    setPhase("session");
+    void beginInterview().then((started) => {
+      if (started) {
+        setPhase("session");
+      }
+    });
   }, [
     allStepsDone,
     beginInterview,
@@ -110,10 +101,22 @@ const InterviewRoom = ({ sessionId }: InterviewRoomProps) => {
   ]);
 
   const handleLeave = useCallback(() => {
+    if (leaveHandledRef.current) {
+      return;
+    }
+    leaveHandledRef.current = true;
     interview.endInterview("user_clicked_end");
     stopMedia();
-    router.push(`/interview/${sessionId}/thank-you`);
+    router.push(`/interview/${sessionId}/feedback`);
   }, [interview, router, sessionId, stopMedia]);
+
+  useEffect(() => {
+    if (phase !== "session" || interview.interviewState !== "completed") {
+      return;
+    }
+
+    handleLeave();
+  }, [handleLeave, interview.interviewState, phase]);
 
   const gateCanContinue = permissionStatus !== "requesting";
 
@@ -138,7 +141,7 @@ const InterviewRoom = ({ sessionId }: InterviewRoomProps) => {
             errorMessage={loadingError}
             canContinue={false}
             permissionStatus={permissionStatus}
-            onContinue={() => {}}
+            onContinue={() => { }}
           />
         ) : null}
       </div>

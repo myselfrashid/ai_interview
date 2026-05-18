@@ -116,7 +116,10 @@ export class MockInterviewBackend {
       createServerEvent({
         type: "interview_started",
         sessionId: this.sessionId,
-        payload: { totalQuestions: MOCK_INTERVIEW_QUESTIONS.length },
+        payload: {
+          status: "in_progress",
+          totalQuestions: MOCK_INTERVIEW_QUESTIONS.length,
+        },
       }),
     );
 
@@ -192,6 +195,9 @@ export class MockInterviewBackend {
         type: "reconnect_success",
         sessionId: this.sessionId,
         payload: {
+          status: "in_progress",
+          resumeFromQuestionId:
+            MOCK_INTERVIEW_QUESTIONS[this.currentQuestionIndex]?.questionId,
           resumedQuestionId:
             MOCK_INTERVIEW_QUESTIONS[this.currentQuestionIndex]?.questionId,
         },

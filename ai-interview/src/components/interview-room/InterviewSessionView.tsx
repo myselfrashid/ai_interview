@@ -1,18 +1,16 @@
 "use client";
 
 import { useState } from "react";
-import StaticDotFieldBackground from "@/components/dot-field/StaticDotFieldBackground";
-import type { UseMockWebRTCInterviewResult } from "@/features/interview/hooks/useMockWebRTCInterview";
+import type { UseWebRTCInterviewResult } from "@/features/interview/hooks/useWebRTCInterview";
 import CameraFeed from "./CameraFeed";
 import EndInterviewDialog from "./EndInterviewDialog";
 import InterviewWaveform from "./InterviewWaveform";
 import LiveTranscription from "./LiveTranscription";
 import MicControl from "./MicControl";
 import MicIdleDialog from "./MicIdleDialog";
-import TranscriptionDrawer from "./TranscriptionDrawer";
 
 type InterviewSessionViewProps = {
-  interview: UseMockWebRTCInterviewResult;
+  interview: UseWebRTCInterviewResult;
   onLeave: () => void;
 };
 
@@ -20,7 +18,6 @@ const InterviewSessionView = ({
   interview,
   onLeave,
 }: InterviewSessionViewProps) => {
-  const [drawerOpen, setDrawerOpen] = useState(false);
   const [endDialogOpen, setEndDialogOpen] = useState(false);
   const [idleModalOpen, setIdleModalOpen] = useState(false);
 
@@ -33,30 +30,18 @@ const InterviewSessionView = ({
   return (
     <section className="interview-session">
       <div className="interview-session__bg">
-        <StaticDotFieldBackground mode="asset" />
       </div>
 
       <header className="interview-session__header">
-        <button
-          type="button"
-          className="interview-session__transcription-btn"
-          onClick={() => setDrawerOpen(true)}
-        >
-          Transcription
-        </button>
         <div className="interview-session__title-block">
-          <h1 className="interview-session__title">UI/UX Designer Interview</h1>
-          <span className="interview-session__live-pill">
-            <span className="interview-session__live-dot" />
-            Live
-          </span>
+          <h1 className="interview-session__title">AI Interview</h1>
         </div>
         <button
           type="button"
           className="interview-session__leave-btn"
           onClick={() => setEndDialogOpen(true)}
         >
-          Leave Meeting
+          End Interview
         </button>
       </header>
 
@@ -71,18 +56,13 @@ const InterviewSessionView = ({
       <footer className="interview-session__footer">
         <MicControl
           micEnabled={interview.micEnabled}
+          micAudioLevel={interview.micAudioLevel}
           onToggle={() => interview.setMicEnabled(!interview.micEnabled)}
           onShowIdleModal={setIdleModalOpen}
           idleModalOpen={idleModalOpen}
         />
         <CameraFeed stream={videoStream} />
       </footer>
-
-      <TranscriptionDrawer
-        open={drawerOpen}
-        messages={interview.transcript}
-        onClose={() => setDrawerOpen(false)}
-      />
 
       <EndInterviewDialog
         open={endDialogOpen}

@@ -1,20 +1,28 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  MIC_IDLE_COUNTDOWN_MS,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+} from "react";
+import {
   MIC_IDLE_MODAL_MS,
-  MIC_IDLE_TOOLTIP_MS,
+  MIC_IDLE_TOOLTIP_DELAY_MS,
+  MIC_IDLE_TOOLTIP_ROTATE_MS,
 } from "./constants";
 
 type MicControlProps = {
   micEnabled: boolean;
+  micAudioLevel: number;
   onToggle: () => void;
   onShowIdleModal: (show: boolean) => void;
   idleModalOpen: boolean;
 };
 
 const TOOLTIP_MESSAGES = ["Are you talking?", "Are you still there?"] as const;
+const LOUD_MIC_THRESHOLD = 0.38;
 
 const MicIcon = ({ muted }: { muted: boolean }) => (
   <svg width="28" height="28" viewBox="0 0 28 28" fill="none" aria-hidden>
@@ -43,10 +51,13 @@ const MicIcon = ({ muted }: { muted: boolean }) => (
 
 const MicControl = ({
   micEnabled,
+  micAudioLevel,
   onToggle,
   onShowIdleModal,
   idleModalOpen,
 }: MicControlProps) => {
+  const activeMicLevel = micEnabled ? micAudioLevel : 0;
+  const isSpeakingLoud = micEnabled && activeMicLevel >= LOUD_MIC_THRESHOLD;
   const [tooltipVisible, setTooltipVisible] = useState(false);
   const [tooltipIndex, setTooltipIndex] = useState(0);
   const mutedAtRef = useRef<number | null>(null);
@@ -78,7 +89,7 @@ const MicControl = ({
     tooltipTimerRef.current = setTimeout(() => {
       setTooltipVisible(true);
       setTooltipIndex(0);
-    }, MIC_IDLE_TOOLTIP_MS);
+    }, MIC_IDLE_TOOLTIP_DELAY_MS);
 
     modalTimerRef.current = setTimeout(() => {
       setTooltipVisible(false);
@@ -94,7 +105,7 @@ const MicControl = ({
     }
     const interval = setInterval(() => {
       setTooltipIndex((i) => (i + 1) % TOOLTIP_MESSAGES.length);
-    }, 4000);
+    }, MIC_IDLE_TOOLTIP_ROTATE_MS);
     return () => clearInterval(interval);
   }, [micEnabled, tooltipVisible]);
 
@@ -105,15 +116,26 @@ const MicControl = ({
           {TOOLTIP_MESSAGES[tooltipIndex]}
         </p>
       ) : null}
-      <button
-        type="button"
-        className={`interview-mic__btn${micEnabled ? "" : " interview-mic__btn--muted"}`}
-        onClick={onToggle}
-        aria-label={micEnabled ? "Mute microphone" : "Unmute microphone"}
-        aria-pressed={!micEnabled}
+      <div
+        className={`interview-mic__control${micEnabled ? " interview-mic__control--live" : ""}${isSpeakingLoud ? " interview-mic__control--loud" : ""}`}
+        style={
+          {
+            "--mic-level": activeMicLevel,
+          } as CSSProperties
+        }
       >
-        <MicIcon muted={!micEnabled} />
-      </button>
+        <span className="interview-mic__glow interview-mic__glow--base" aria-hidden />
+        <span className="interview-mic__glow interview-mic__glow--voice" aria-hidden />
+        <button
+          type="button"
+          className={`interview-mic__btn${micEnabled ? "" : " interview-mic__btn--muted"}`}
+          onClick={onToggle}
+          aria-label={micEnabled ? "Mute microphone" : "Unmute microphone"}
+          aria-pressed={!micEnabled}
+        >
+          <MicIcon muted={!micEnabled} />
+        </button>
+      </div>
     </div>
   );
 };

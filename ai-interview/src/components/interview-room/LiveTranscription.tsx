@@ -14,7 +14,7 @@ const LiveTranscription = ({
   const isUserPhase =
     interviewState === "user_speaking" || interviewState === "listening";
 
-  const label = isUserPhase ? "Your response" : "Question";
+  const label = isUserPhase ? "Your response" : "Interviewer";
   const text = isUserPhase
     ? interviewState === "user_speaking"
       ? "Listening to your answer…"

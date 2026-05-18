@@ -88,7 +88,10 @@ export type InterviewClientEventType = InterviewClientEvent["type"];
 
 export type InterviewStartedEvent = InterviewEventBase<
   "interview_started",
-  { totalQuestions: number }
+  {
+    status: "in_progress";
+    totalQuestions?: number;
+  }
 >;
 
 export type AiQuestionEvent = InterviewEventBase<
@@ -125,7 +128,11 @@ export type NextQuestionReadyEvent = InterviewEventBase<
 
 export type ReconnectSuccessEvent = InterviewEventBase<
   "reconnect_success",
-  { resumedQuestionId?: string }
+  {
+    resumeFromQuestionId?: string;
+    resumedQuestionId?: string;
+    status: "in_progress";
+  }
 >;
 
 export type InterviewCompletedEvent = InterviewEventBase<

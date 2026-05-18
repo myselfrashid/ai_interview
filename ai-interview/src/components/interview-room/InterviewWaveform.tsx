@@ -8,12 +8,12 @@ type InterviewWaveformProps = {
 
 const LAYER_COUNT = 6;
 const COLORS = [
-  "rgba(101, 73, 244, 0.2)",
-  "rgba(124, 58, 237, 0.35)",
-  "rgba(139, 92, 246, 0.45)",
-  "rgba(168, 85, 247, 0.55)",
-  "rgba(192, 132, 252, 0.7)",
-  "rgba(236, 72, 153, 0.95)",
+  "rgba(0, 90, 172, 0.2)",
+  "rgba(67, 60, 172, 0.35)",
+  "rgba(136, 30, 172, 0.45)",
+  "rgba(203, 0, 172, 0.55)",
+  "rgba(203, 60, 57, 0.7)",
+  "rgba(203, 90, 0, 0.95)",
 ];
 
 const InterviewWaveform = ({ audioLevel }: InterviewWaveformProps) => {
@@ -63,9 +63,9 @@ const InterviewWaveform = ({ audioLevel }: InterviewWaveformProps) => {
           const y =
             centerY +
             Math.sin(t * Math.PI * 3 + phaseOffset) *
-              layerAmp *
-              envelope *
-              (0.85 + layer * 0.03);
+            layerAmp *
+            envelope *
+            (0.85 + layer * 0.03);
           if (x === 0) {
             ctx.moveTo(x, y);
           } else {

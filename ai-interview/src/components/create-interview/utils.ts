@@ -1,6 +1,8 @@
 const JOB_POSTING_MIN = 20;
 const JOB_POSTING_MAX = 1000;
-const JOB_POSTING_PATTERN = /^[a-zA-Z0-9\s.,!?'-]+$/;
+const NAME_MIN = 3;
+const NAME_MAX = 50;
+const NAME_PATTERN = /^[a-zA-Z0-9\s.,!?'-]+$/;
 
 const MAX_RESUME_BYTES = 2 * 1024 * 1024;
 const ALLOWED_RESUME_EXTENSIONS = [".pdf", ".docx"] as const;
@@ -8,6 +10,23 @@ const ALLOWED_RESUME_MIME_TYPES = new Set([
   "application/pdf",
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
 ]);
+
+export const validateName = (value: string): string | null => {
+  const trimmed = value.trim();
+  if (!trimmed) {
+    return "Name is required.";
+  }
+  if (trimmed.length < NAME_MIN) {
+    return `Name must be at least ${NAME_MIN} characters.`;
+  }
+  if (trimmed.length > NAME_MAX) {
+    return `Name must be at most ${NAME_MAX} characters.`;
+  }
+  if (!NAME_PATTERN.test(trimmed)) {
+    return "Only letters, numbers, spaces, and basic punctuation (.,!?'-) are allowed.";
+  }
+  return null;
+};
 
 export const validateJobPosting = (value: string): string | null => {
   const trimmed = value.trim();
@@ -19,9 +38,6 @@ export const validateJobPosting = (value: string): string | null => {
   }
   if (trimmed.length > JOB_POSTING_MAX) {
     return `Job posting must be at most ${JOB_POSTING_MAX} characters.`;
-  }
-  if (!JOB_POSTING_PATTERN.test(trimmed)) {
-    return "Only letters, numbers, spaces, and basic punctuation (.,!?'-) are allowed.";
   }
   return null;
 };

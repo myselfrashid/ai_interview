@@ -22,7 +22,30 @@ function escapeXml(text: string): string {
 }
 
 /** Neural voice short name, e.g. en-US-JennyNeural — override via body or env. */
-const DEFAULT_VOICE = "en-US-SaraNeural";
+const DEFAULT_VOICE = "en-IN-Diya:DragonHDLatestNeural";
+const DEFAULT_STYLE = "Formal";
+
+function readBodyString(body: unknown, key: string): string {
+  if (
+    body &&
+    typeof body === "object" &&
+    key in body &&
+    typeof (body as Record<string, unknown>)[key] === "string"
+  ) {
+    return (body as Record<string, string>)[key].trim();
+  }
+
+  return "";
+}
+
+function normalizeSpeechStyle(style: string): string {
+  const trimmed = style.trim();
+  if (!trimmed || !/^[a-z0-9-]+$/i.test(trimmed)) {
+    return DEFAULT_STYLE;
+  }
+
+  return trimmed.toLowerCase();
+}
 
 export async function POST(req: Request) {
   const config = getAzureConfig();
@@ -43,30 +66,19 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
   }
 
-  const text =
-    body &&
-    typeof body === "object" &&
-    "text" in body &&
-    typeof (body as { text: unknown }).text === "string"
-      ? (body as { text: string }).text.trim()
-      : "";
+  const text = readBodyString(body, "text");
 
   if (!text) {
     return NextResponse.json({ error: "text is required" }, { status: 400 });
   }
 
-  const voiceFromBody =
-    body &&
-    typeof body === "object" &&
-    "voice" in body &&
-    typeof (body as { voice: unknown }).voice === "string"
-      ? (body as { voice: string }).voice.trim()
-      : "";
+  const voiceFromBody = readBodyString(body, "voice");
+  const styleFromBody = readBodyString(body, "style");
 
   const voiceName = voiceFromBody || DEFAULT_VOICE;
   const langMatch = /^([a-z]{2}-[A-Z]{2})-/i.exec(voiceName);
   const xmlLang = langMatch ? langMatch[1] : "en-US";
-  const style = "Formal";
+  const style = normalizeSpeechStyle(styleFromBody);
 
   const ssml = `
   <speak version='1.0' 
